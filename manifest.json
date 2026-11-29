@@ -1,6 +1,6 @@
 {
   "name": "家事ポイントシステム",
-  "short_name": "家事ポイント",
+  "short_name": "kaji-point",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#1a1a1a",
