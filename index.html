@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0b57d0">
-  
+
   <!-- Google Fonts & Material Symbols (アイコン) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,6 +17,7 @@
     /* Material 3 カラーシステム & トークン定義 */
     :root {
       --md-sys-color-primary: #0b57d0;
+      --md-sys-color-primary-hover: #0842a0;
       --md-sys-color-on-primary: #ffffff;
       --md-sys-color-primary-container: #d3e3fd;
       --md-sys-color-on-primary-container: #041e49;
@@ -77,6 +78,7 @@
     .app-header .material-symbols-rounded {
       color: var(--md-sys-color-primary);
       font-size: 28px;
+      transition: color 0.25s ease;
     }
 
     h1 {
@@ -99,6 +101,7 @@
     h2 .material-symbols-rounded {
       font-size: 20px;
       color: var(--md-sys-color-primary);
+      transition: color 0.25s ease;
     }
 
     /* Material 3 カード */
@@ -107,12 +110,6 @@
       border-radius: var(--radius-card);
       padding: 20px;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
-    }
-
-    .m3-card-tonal {
-      background-color: var(--md-sys-color-surface-container-low);
-      border-radius: var(--radius-card);
-      padding: 16px 20px;
     }
 
     /* ステータスバナー */
@@ -202,7 +199,7 @@
       color: var(--md-sys-color-on-primary);
     }
     .btn-filled:hover:not(:disabled) {
-      background-color: #0842a0;
+      background-color: var(--md-sys-color-primary-hover);
     }
 
     /* Outlined Button (サブアクション) */
@@ -243,6 +240,15 @@
       gap: 8px;
     }
 
+    .user-color-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background-color: var(--md-sys-color-primary);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
     .logout-link {
       color: var(--md-sys-color-on-surface-variant);
       text-decoration: none;
@@ -274,6 +280,7 @@
     .score-box.highlight {
       background-color: var(--md-sys-color-primary-container);
       color: var(--md-sys-color-on-primary-container);
+      transition: background-color 0.25s ease, color 0.25s ease;
     }
 
     .score-label {
@@ -303,7 +310,6 @@
       overflow: hidden;
       font-size: 0.75rem;
       font-weight: 700;
-      color: #fff;
       text-align: center;
     }
 
@@ -314,7 +320,7 @@
       transition: width 0.4s ease;
     }
 
-    /* 凡例（割合が小さい人でも名前が見えるように追加） */
+    /* 凡例 */
     .ratio-legend {
       display: flex;
       flex-wrap: wrap;
@@ -371,13 +377,12 @@
     }
 
     .history-badge {
-      background-color: var(--md-sys-color-primary-container);
-      color: var(--md-sys-color-on-primary-container);
       font-weight: 700;
       font-size: 0.85rem;
       padding: 4px 12px;
       border-radius: var(--radius-pill);
       white-space: nowrap;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
 
     .empty-state {
@@ -438,11 +443,11 @@
 
     <!-- メインアプリ画面 -->
     <section id="app-section" style="display: none; flex-direction: column; gap: 16px;">
-      
+
       <!-- ログインユーザー表示 -->
       <div class="user-bar">
         <div class="user-info">
-          <span class="material-symbols-rounded" style="font-size: 20px; color: var(--md-sys-color-primary);">person</span>
+          <span class="user-color-dot"></span>
           <span><strong id="current-user-name"></strong> さん</span>
         </div>
         <a href="javascript:void(0)" onclick="handleLogout()" class="logout-link">ログアウト</a>
@@ -531,12 +536,94 @@
     }
 
     // ★ここにGASのウェブアプリのURLを貼り付けてください
-    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbywEf_kYLUCH5_2H_0t0AxPphbgRPpeDOltzN4KgHNuMfgzK86nD4u1ecYBrjlXzJUW/exec';
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbz.../exec';
 
     const STORAGE_KEY = 'chore_point_user_v202_plain';
-    // Material 3 調和カラーパレット
-    const BAR_COLORS = ['#0b57d0', '#00838f', '#e67c00', '#c5221f', '#7b1fa2'];
+    // ユーザーごとの割り当てカラー（青・ティール・アンバー・レッド・パープル）
+    const BAR_COLORS = ['#0b57d0', '#00838f', '#f2b824', '#c5221f', '#7b1fa2'];
     let currentUser = null;
+
+    // 16進カラーコード(#RRGGBB)をRGBに変換
+    function hexToRgb(hex) {
+      const clean = hex.replace('#', '');
+      const num = parseInt(clean, 16);
+      return {
+        r: (num >> 16) & 255,
+        g: (num >> 8) & 255,
+        b: num & 255
+      };
+    }
+
+    // RGBを16進カラーコードに戻す
+    function rgbToHex(r, g, b) {
+      const clamp = (v) => Math.max(0, Math.min(255, Math.round(v)));
+      return '#' + [clamp(r), clamp(g), clamp(b)]
+        .map(v => v.toString(16).padStart(2, '0'))
+        .join('');
+    }
+
+    // 色を明るくする（0〜1のratioで白に近づける）
+    function lightenHex(hex, ratio) {
+      const { r, g, b } = hexToRgb(hex);
+      return rgbToHex(
+        r + (255 - r) * ratio,
+        g + (255 - g) * ratio,
+        b + (255 - b) * ratio
+      );
+    }
+
+    // 色を暗くする（0〜1のratioで黒に近づける）
+    function darkenHex(hex, ratio) {
+      const { r, g, b } = hexToRgb(hex);
+      return rgbToHex(
+        r * (1 - ratio),
+        g * (1 - ratio),
+        b * (1 - ratio)
+      );
+    }
+
+    // 背景色に対して白文字か黒文字かを判定（WCAG相対輝度ベース）
+    function getContrastTextColor(hex) {
+      const { r, g, b } = hexToRgb(hex);
+      const toLinear = (c) => {
+        const s = c / 255;
+        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+      };
+      const luminance = 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+      return luminance > 0.35 ? '#1f1f1f' : '#ffffff';
+    }
+
+    // players配列から { [playerName]: colorHex } のマップを作成
+    function buildUserColorMap(players) {
+      const map = {};
+      if (Array.isArray(players)) {
+        players.forEach((p, idx) => {
+          map[p.name] = BAR_COLORS[idx % BAR_COLORS.length];
+        });
+      }
+      return map;
+    }
+
+    // ログイン中ユーザーのテーマカラーをCSS変数とmetaタグに反映
+    function applyUserThemeColor(colorHex) {
+      const baseColor = colorHex || '#0b57d0';
+      const root = document.documentElement;
+      const onPrimary = getContrastTextColor(baseColor);
+      const containerColor = lightenHex(baseColor, 0.82);
+      const onContainerColor = darkenHex(baseColor, 0.55);
+      const hoverColor = darkenHex(baseColor, 0.18);
+
+      root.style.setProperty('--md-sys-color-primary', baseColor);
+      root.style.setProperty('--md-sys-color-primary-hover', hoverColor);
+      root.style.setProperty('--md-sys-color-on-primary', onPrimary);
+      root.style.setProperty('--md-sys-color-primary-container', containerColor);
+      root.style.setProperty('--md-sys-color-on-primary-container', onContainerColor);
+
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) {
+        metaTheme.setAttribute('content', baseColor);
+      }
+    }
 
     window.onload = function() {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -575,6 +662,7 @@
     }
 
     function showLogin() {
+      applyUserThemeColor('#0b57d0');
       setLoading(false, 'ログインが必要です');
       document.getElementById('login-section').style.display = 'block';
       document.getElementById('app-section').style.display = 'none';
@@ -630,13 +718,17 @@
         return;
       }
 
+      // ユーザーごとの色マップを作成し、ログイン中ユーザーのテーマカラーを適用
+      const userColorMap = buildUserColorMap(data.players);
+      const myColor = userColorMap[data.user.name] || BAR_COLORS[0];
+      applyUserThemeColor(myColor);
+
       document.getElementById('login-section').style.display = 'none';
       document.getElementById('app-section').style.display = 'flex';
 
       document.getElementById('app-title').textContent = `家事ポイント（Ver.${data.version || '2.02'}）`;
       document.getElementById('current-user-name').textContent = data.user.name;
-      
-      // 数値部分のみを表示（ラベルを分離したため）
+
       document.getElementById('total-score-display').textContent = `${data.totalScore}点`;
       document.getElementById('pool-point-display').textContent = `${data.currentPool}Pt`;
 
@@ -654,14 +746,15 @@
         data.players.forEach((p, idx) => {
           if (p.percentage > 0) {
             const color = BAR_COLORS[idx % BAR_COLORS.length];
-            
+            const barTextColor = getContrastTextColor(color);
+
             // バー要素
             const div = document.createElement('div');
             div.style.width = p.percentage + '%';
             div.style.backgroundColor = color;
+            div.style.color = barTextColor;
             div.style.overflow = 'hidden';
             div.style.whiteSpace = 'nowrap';
-            // 幅が狭いときは文字を隠して凡例に任せる
             div.textContent = p.percentage >= 15 ? `${p.percentage}%` : '';
             ratioBar.appendChild(div);
 
@@ -686,13 +779,17 @@
       });
       if (currentVal) select.value = currentVal;
 
-      // 履歴リストの更新（カード型リストUIに変更）
+      // 履歴リストの更新（記録したユーザーの色を「+n点」バッジに反映）
       const historyList = document.getElementById('history-list');
       historyList.innerHTML = '';
       if (data.history.length === 0) {
         historyList.innerHTML = '<div class="empty-state">今週の履歴はまだありません</div>';
       } else {
         data.history.forEach(h => {
+          const actorColor = userColorMap[h.name] || BAR_COLORS[0];
+          const badgeBg = lightenHex(actorColor, 0.78);
+          const badgeText = darkenHex(actorColor, 0.55);
+
           const item = document.createElement('div');
           item.className = 'history-item';
           item.innerHTML = `
@@ -700,7 +797,7 @@
               <span class="history-chore">${h.chore}</span>
               <span class="history-meta">${h.name} ・ ${h.time}</span>
             </div>
-            <span class="history-badge">+${h.score}点</span>
+            <span class="history-badge" style="background-color: ${badgeBg}; color: ${badgeText};">+${h.score}点</span>
           `;
           historyList.appendChild(item);
         });
